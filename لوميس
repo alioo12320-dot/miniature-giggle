@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#15151c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>لوميس</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15151c;color:#eee;font-family:sans-serif;text-align:center}
+header{padding:12px;font-size:20px;background:#1f1f2b;border-bottom:1px solid #333}
+#wrap{padding:8px}
+canvas{width:100%;max-width:500px;background:#000;border-radius:10px;touch-action:none}
+.row{display:flex;align-items:center;justify-content:space-between;max-width:500px;margin:6px auto;padding:0 10px}
+.row input{width:65%}
+button,label.btn{background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:12px 16px;margin:4px;font-size:16px;display:inline-block}
+#f{display:none}
+</style>
+</head>
+<body>
+<header>🎨 مرشد رسم الوجه (لوميس)</header>
+<div id="wrap">
+<label class="btn" for="f">📷 اختر صورة</label>
+<input type="file" id="f" accept="image/*">
+<button id="tg">إخفاء الخطوط</button>
+<button id="sv">💾 حفظ</button>
+<br>
+<canvas id="c" width="800" height="800"></canvas>
+<div class="row">المربعات<input type="range" id="gd" min="0" max="10" value="0"></div>
+<div class="row">الحجم<input type="range" id="sz" min="40" max="400" value="150"></div>
+<div class="row">الدوران<input type="range" id="rt" min="-90" max="90" value="0"></div>
+<div class="row">عرض الفك<input type="range" id="jw" min="30" max="100" value="60"></div>
+<div class="row">سمك الخط<input type="range" id="lw" min="1" max="8" value="2"></div>
+<div class="row">الشفافية<input type="range" id="op" min="20" max="100" value="90"></div>
+</div>
+<script>
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}
+const c=document.getElementById("c"),x=c.getContext("2d");
+const $=id=>document.getElementById(id);
+let img=null,px=400,py=400,show=true;
+function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);
+  let ix=0,iy=0,iw=c.width,ih=c.height;
+  if(img){
+    const s=Math.min(c.width/img.width,c.height/img.height);
+    iw=img.width*s;ih=img.height*s;
+    ix=(c.width-iw)/2;iy=(c.height-ih)/2;
+    x.drawImage(img,ix,iy,iw,ih);
+  }
+  const n=+$("gd").value;
+  if(n>0){
+    x.save();
+    x.strokeStyle="rgba(255,255,255,0.7)";
+    x.lineWidth=2;
+    for(let i=0;i<=n;i++){
+      x.beginPath();x.moveTo(ix+iw*i/n,iy);x.lineTo(ix+iw*i/n,iy+ih);x.stroke();
+      x.beginPath();x.moveTo(ix,iy+ih*i/n);x.lineTo(ix+iw,iy+ih*i/n);x.stroke();
+    }
+    x.restore();
+  }
+  if(!show)return;
+  const r=+$("sz").value*2,a=$("rt").value*Math.PI/180;
+  const j=$("jw").value/100,L=+$("lw").value*2;
+  x.save();
+  x.globalAlpha=$("op").value/100;
+  x.translate(px,py);x.rotate(a);
+  x.lineWidth=L;
+  x.strokeStyle="cyan";
+  x.beginPath();x.arc(0,0,r,0,7);x.stroke();
+  x.strokeStyle="yellow";
+  x.beginPath();x.moveTo(0,-r);x.lineTo(0,2*r);x.stroke();
+  const lines=[[-r,"#ff5555"],[0,"#55ff55"],[r,"orange"],[1.4*r,"hotpink"],[2*r,"white"]];
+  lines.forEach(([y,col])=>{
+    const w=y>r?r*j:r;
+    x.strokeStyle=col;
+    x.beginPath();x.moveTo(-w,y);x.lineTo(w,y);x.stroke();
+  });
+  x.strokeStyle="cyan";
+  x.beginPath();
+  x.moveTo(-r,0);x.lineTo(-r*j*0.7,2*r);x.lineTo(r*j*0.7,2*r);x.lineTo(r,0);
+  x.stroke();
+  x.restore();
+}
+$("f").onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const i=new Image();
+  i.onload=()=>{img=i;px=400;py=300;draw();};
+  i.src=URL.createObjectURL(file);
+};
+function pos(e){
+  const b=c.getBoundingClientRect();
+  px=(e.clientX-b.left)*c.width/b.width;
+  py=(e.clientY-b.top)*c.height/b.height;
+  draw();
+}
+let down=false;
+c.onpointerdown=e=>{down=true;pos(e);};
+c.onpointermove=e=>{if(down)pos(e);};
+c.onpointerup=()=>down=false;
+["gd","sz","rt","jw","lw","op"].forEach(id=>$(id).oninput=draw);
+$("tg").onclick=()=>{show=!show;$("tg").textContent=show?"إخفاء الخطوط":"إظهار الخطوط";draw();};
+$("sv").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=c.toDataURL("image/png");a.download="loomis.png";a.click();
+};
+draw();
+</script>
+</body>
+</html>
+{
+  "name": "لوميس",
+  "short_name": "لوميس",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15151c",
+  "theme_color": "#15151c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#15151c"/>
+  <circle cx="256" cy="220" r="130" fill="none" stroke="cyan" stroke-width="14"/>
+  <line x1="256" y1="90" x2="256" y2="430" stroke="yellow" stroke-width="12"/>
+  <line x1="126" y1="220" x2="386" y2="220" stroke="#55ff55" stroke-width="12"/>
+  <line x1="126" y1="350" x2="386" y2="350" stroke="hotpink" stroke-width="12"/>
+</svg>
+const CACHE = "loomis-v1";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    )
+  );
+});
+
+self.addEventListener("fetch", e => {
+  e.respondWith(
+    caches.match(e.request).then(r => r || fetch(e.request))
+  );
+});
